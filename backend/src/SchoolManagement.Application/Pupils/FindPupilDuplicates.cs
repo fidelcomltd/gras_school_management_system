@@ -14,7 +14,7 @@ namespace SchoolManagement.Application.Pupils;
 /// <param name="Surname">Exact match, case-insensitive.</param>
 /// <param name="FirstName">Exact match, case-insensitive.</param>
 /// <param name="DateOfBirth">Exact match.</param>
-/// <param name="ContactPhone">Optional; either Nigerian form. Surname plus any contact phone also matches (spec 6.5.11).</param>
+/// <param name="ContactPhone">Optional; either Nigerian form, or a number abroad with its country code. Surname plus any contact phone also matches (spec 6.5.11).</param>
 public sealed record FindPupilDuplicatesQuery(string Surname, string FirstName, DateOnly DateOfBirth, string? ContactPhone = null)
     : IQuery<Result<IReadOnlyList<PupilDto>>>;
 
@@ -26,8 +26,8 @@ internal sealed class FindPupilDuplicatesQueryValidator : AbstractValidator<Find
         RuleFor(query => query.Surname).NotEmpty().MaximumLength(Pupil.NameMaxLength);
         RuleFor(query => query.FirstName).NotEmpty().MaximumLength(Pupil.NameMaxLength);
         RuleFor(query => query.ContactPhone)
-            .Must(phone => NigerianPhoneNumber.TryNormalize(phone!, out _))
+            .Must(phone => ContactPhoneNumber.TryNormalize(phone, out _))
             .When(query => !string.IsNullOrWhiteSpace(query.ContactPhone))
-            .WithMessage("contactPhone must be a Nigerian phone number.");
+            .WithMessage("contactPhone must be a Nigerian number, or a number abroad with its country code.");
     }
 }

@@ -165,6 +165,39 @@ public sealed class PupilImportEndpointsTests(ApiTestFixture fixture) : Integrat
     }
 
     // Spec 6.5.10: a number already held (after a manual correction) burns ONE serial, never the whole batch's.
+    // A Google Forms export (project lead, 2026-12-03): month-first dates the school cannot change, an LGA spelt the
+    // parent's way, and a parent living abroad. All three are taken as written.
+    [Fact]
+    public async Task Commit_AGoogleFormsSheet_ReadsMonthFirstDates_FreeTextLgas_AndForeignPhones()
+    {
+        RequireDatabase();
+        var (sessionId, levelName, _) = await SeedSessionAndArmAsync();
+        var jar = await SignInWithAsync([Privileges.Pupil.Import], sessionId);
+        var okafor = Row("Okafor", "Chidera", levelName, "A", dateOfBirth: "05-23-2019");
+        okafor["LGA"] = "Awka-South L.G.A";
+        okafor["Mother Phone"] = "+44 7911 123456";
+        var bello = Row("Bello", "Amina", levelName, "A", dateOfBirth: "03-04-2020");
+        var file = Workbook(okafor, bello);
+
+        var report = await ValidateAsync(jar, file);
+        report.AcceptedCount.ShouldBe(2, string.Join("; ", report.Rows.SelectMany(row => row.Errors).Select(issue => issue.Message)));
+        using var response = await CommitAsync(jar, file, report.FileSha256);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var result = await ReadAsync<PupilImportResultDto>(response);
+        await using var scope = Fixture.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var ids = result.Pupils.Select(pupil => Guid.Parse(pupil.PupilId)).ToList();
+        var pupils = await context.Pupils.AsNoTracking().Where(pupil => ids.Contains(pupil.Id)).ToListAsync(TestContext.Current.CancellationToken);
+        var okaforPupil = pupils.Single(pupil => pupil.Surname == "Okafor");
+        okaforPupil.DateOfBirth.ShouldBe(new DateOnly(2019, 5, 23));
+        okaforPupil.Lga.ShouldBe("Awka-South L.G.A");
+        pupils.Single(pupil => pupil.Surname == "Bello").DateOfBirth.ShouldBe(new DateOnly(2020, 3, 4)); // month first, like the rest
+        var mother = await context.Set<PupilContact>().AsNoTracking()
+            .SingleAsync(contact => contact.PupilId == okaforPupil.Id && contact.Role == ContactRole.Mother, TestContext.Current.CancellationToken);
+        mother.Phone.ShouldBe("+447911123456");
+    }
+
     [Fact]
     public async Task Commit_ANumberAlreadyHeld_BurnsOneSerialOnly()
     {

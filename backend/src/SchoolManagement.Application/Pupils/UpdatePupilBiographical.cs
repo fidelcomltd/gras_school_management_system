@@ -19,8 +19,8 @@ namespace SchoolManagement.Application.Pupils;
 /// <param name="Sex">Male or female.</param>
 /// <param name="DateOfBirth">In the past. No age range is enforced.</param>
 /// <param name="Nationality">An empty string resets it to the default (<c>Nigerian</c>).</param>
-/// <param name="StateOfOrigin">Must resolve to one of the 36 states or the Federal Capital Territory.</param>
-/// <param name="Lga">Must resolve to one of <paramref name="StateOfOrigin"/>'s LGAs (the record's current state when <paramref name="StateOfOrigin"/> is not also supplied).</param>
+/// <param name="StateOfOrigin">Spelled canonically when it names one of the 36 states or the FCT; otherwise kept as typed.</param>
+/// <param name="Lga">Spelled canonically when it names an LGA of the pupil's state; otherwise kept as typed.</param>
 /// <param name="HomeAddress">The child's own address.</param>
 /// <param name="PreviousSchool">An empty string clears it.</param>
 /// <param name="PreviousClass">An empty string clears it.</param>
@@ -47,7 +47,7 @@ public sealed record UpdatePupilBiographicalCommand(
     string? RegistrationNumber)
     : ICommand<Result<PupilDto>>;
 
-/// <summary>Structural checks only — the age range, state/lga closed lists and character rules live in <see cref="Pupil.UpdateBiographical"/>.</summary>
+/// <summary>Structural checks only — the state/lga lengths and character rules live in <see cref="Pupil.UpdateBiographical"/>.</summary>
 internal sealed class UpdatePupilBiographicalCommandValidator : AbstractValidator<UpdatePupilBiographicalCommand>
 {
     public UpdatePupilBiographicalCommandValidator()

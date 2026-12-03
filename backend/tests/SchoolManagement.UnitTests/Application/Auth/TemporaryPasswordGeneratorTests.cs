@@ -1,19 +1,18 @@
 using SchoolManagement.Application.Auth;
-using SchoolManagement.Domain.Auth;
 
 namespace SchoolManagement.UnitTests.Application.Auth;
 
-/// <summary>Tests <see cref="TemporaryPasswordGenerator"/>: digits only, at the policy's minimum length.</summary>
+/// <summary>Tests <see cref="TemporaryPasswordGenerator"/>: six digits.</summary>
 public sealed class TemporaryPasswordGeneratorTests
 {
     [Fact]
-    public void Generate_IsDigitsOnlyAtThePolicyMinimumLength()
+    public void Generate_IsSixDigits()
     {
         for (var i = 0; i < 50; i++)
         {
             var password = TemporaryPasswordGenerator.Generate();
 
-            password.Length.ShouldBe(AuthPolicy.PasswordMinLength);
+            password.Length.ShouldBe(6);
             password.All(char.IsAsciiDigit).ShouldBeTrue();
         }
     }
@@ -21,9 +20,9 @@ public sealed class TemporaryPasswordGeneratorTests
     [Fact]
     public void Generate_ProducesADifferentPasswordEachTime()
     {
-        var first = TemporaryPasswordGenerator.Generate();
-        var second = TemporaryPasswordGenerator.Generate();
+        // Six digits can repeat by chance (one in a million per pair), so twenty draws, not two.
+        var passwords = Enumerable.Range(0, 20).Select(_ => TemporaryPasswordGenerator.Generate()).ToHashSet();
 
-        first.ShouldNotBe(second);
+        passwords.Count.ShouldBeGreaterThan(1);
     }
 }

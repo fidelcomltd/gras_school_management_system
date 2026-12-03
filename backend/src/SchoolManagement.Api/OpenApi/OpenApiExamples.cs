@@ -904,7 +904,7 @@ internal static class OpenApiExamples
               "status": "Active",
               "mustChangePassword": true,
               "createdAtUtc": "{{CanonicalTimestamp}}",
-              "temporaryPassword": "482915730264"
+              "temporaryPassword": "482915"
             }
             """,
 
@@ -980,7 +980,7 @@ internal static class OpenApiExamples
         [typeof(ResetAdminAccountPasswordResponse)] = $$"""
             {
               "id": "{{ExampleId}}",
-              "temporaryPassword": "482915730264"
+              "temporaryPassword": "482915"
             }
             """,
 

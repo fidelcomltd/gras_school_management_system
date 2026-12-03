@@ -5334,7 +5334,7 @@ export interface components {
          *       "status": "Active",
          *       "mustChangePassword": true,
          *       "createdAtUtc": "2026-08-03T09:30:00+00:00",
-         *       "temporaryPassword": "482915730264"
+         *       "temporaryPassword": "482915"
          *     }
          */
         CreateAdminAccountResponse: {
@@ -5376,7 +5376,7 @@ export interface components {
              *     on a stored idempotency replay — see RedactFromIdempotencyReplayAttribute and the
              *     approved delta's orchestrator amendment A2 (spec 6.1.9/6.1.14: shown once, never again — a replay
              *     that returned it verbatim would be a second display).
-             * @example 482915730264
+             * @example 482915
              */
             temporaryPassword: null | string;
         };
@@ -5553,12 +5553,12 @@ export interface components {
              */
             nationality: null | string;
             /**
-             * @description One of the 36 states or the Federal Capital Territory — free text is rejected.
+             * @description Required. Spelled canonically when it names one of the 36 states or the FCT; otherwise kept as typed.
              * @example Anambra
              */
             stateOfOrigin: string;
             /**
-             * @description Must belong to StateOfOrigin — free text is rejected.
+             * @description Required. Spelled canonically when it names an LGA of StateOfOrigin; otherwise kept as typed.
              * @example Awka South
              */
             lga: string;
@@ -9232,7 +9232,7 @@ export interface components {
             isPrimaryContact: boolean;
         };
         /**
-         * @description One contact as submitted. Phones may be typed in either Nigerian form.
+         * @description One contact as submitted. Phones may be typed in either Nigerian form, or as a number abroad with its country code.
          * @example {
          *       "role": "Father",
          *       "fullName": "Emeka Okafor",
@@ -11738,7 +11738,7 @@ export interface components {
          * @description The new one-time temporary password (spec 6.1.11: "displays it once").
          * @example {
          *       "id": "0192f0c4-7c3e-7a1b-9f2d-3b8e5a6c1d40",
-         *       "temporaryPassword": "482915730264"
+         *       "temporaryPassword": "482915"
          *     }
          */
         ResetAdminAccountPasswordResponse: {
@@ -11750,7 +11750,7 @@ export interface components {
             /**
              * @description The generated plaintext password. Present on the live response; REDACTED (`null`)
              *     on a stored idempotency replay — see RedactFromIdempotencyReplayAttribute.
-             * @example 482915730264
+             * @example 482915
              */
             temporaryPassword: null | string;
         };
@@ -16416,9 +16416,9 @@ export interface components {
             dateOfBirth: null | string;
             /** @description An empty string resets it to the default (`Nigerian`). */
             nationality: null | string;
-            /** @description Must resolve to one of the 36 states or the Federal Capital Territory. */
+            /** @description Spelled canonically when it names one of the 36 states or the FCT; otherwise kept as typed. */
             stateOfOrigin: null | string;
-            /** @description Must resolve to one of StateOfOrigin's LGAs (the record's current state when StateOfOrigin is not also supplied). */
+            /** @description Spelled canonically when it names an LGA of the pupil's state; otherwise kept as typed. */
             lga: null | string;
             /**
              * @description The child's own address.

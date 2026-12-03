@@ -1,5 +1,5 @@
 ﻿# CONTRACT.lock â€” GENERATED. Do not edit by hand.
 # Regenerate with: backend/scripts/generate-openapi.ps1 -Promote
-openapi.json.sha256 = 1b0bd2394bcb0d71632cbad6a628f4e67fbf8669bdc6e4509f8c191978e56507
+openapi.json.sha256 = 247bf6c9e60e5eb385e1fae8bf3737191e336db03a7ebc02bb3e4807a8798f8b
 generator = Microsoft.Extensions.ApiDescription.Server/10.0.10
-dotnet.sdk = 10.0.115
+dotnet.sdk = 10.0.404

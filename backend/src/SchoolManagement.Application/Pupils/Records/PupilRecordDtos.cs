@@ -21,7 +21,7 @@ public sealed record PupilContactDto(
 /// <param name="Items">Father, mother, guardian, then the two emergency contacts, as recorded.</param>
 public sealed record PupilContactListDto(string PupilId, IReadOnlyList<PupilContactDto> Items);
 
-/// <summary>One contact as submitted. Phones may be typed in either Nigerian form.</summary>
+/// <summary>One contact as submitted. Phones may be typed in either Nigerian form, or as a number abroad with its country code.</summary>
 /// <param name="Role">Which slot; each at most once.</param>
 /// <param name="FullName">Two words minimum.</param>
 /// <param name="Relationship">Required for guardian and the primary emergency contact; optional for the alternative; ignored for father and mother.</param>

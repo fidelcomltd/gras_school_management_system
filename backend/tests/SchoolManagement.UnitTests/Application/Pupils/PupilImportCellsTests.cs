@@ -14,25 +14,63 @@ public sealed class PupilImportCellsTests
     [InlineData("03.05.2018")]
     [InlineData("2018-05-03")]
     [InlineData("2018/5/3")]
-    public void TryDate_AcceptsDayFirstAndIsoText(string text)
+    public void TryDate_ReadsDayFirstAndIsoTextInADayFirstFile(string text)
     {
-        PupilImportCells.TryDate(Text(text), out var date, out var error).ShouldBeTrue();
+        PupilImportCells.TryDate(Text(text), ImportDateOrder.DayFirst, out var date, out var error).ShouldBeTrue();
         error.ShouldBeNull();
         date.ShouldBe(new DateOnly(2018, 5, 3));
     }
+
+    // Google Forms writes MM-DD-YYYY and the school cannot change it.
+    [Theory]
+    [InlineData("05-03-2018")]
+    [InlineData("5/3/2018")]
+    [InlineData("2018-05-03")]
+    public void TryDate_ReadsMonthFirstTextInAMonthFirstFile(string text)
+    {
+        PupilImportCells.TryDate(Text(text), ImportDateOrder.MonthFirst, out var date, out var error).ShouldBeTrue();
+        error.ShouldBeNull();
+        date.ShouldBe(new DateOnly(2018, 5, 3));
+    }
+
+    [Theory]
+    [InlineData("05/23/2018", nameof(ImportDateOrder.DayFirst))]
+    [InlineData("23-05-2018", nameof(ImportDateOrder.MonthFirst))]
+    public void TryDate_RefusesADateWrittenTheOtherWayFromTheRestOfTheFile(string text, string order)
+    {
+        PupilImportCells.TryDate(Text(text), Enum.Parse<ImportDateOrder>(order), out var date, out var error).ShouldBeFalse();
+        date.ShouldBeNull();
+        error.ShouldNotBeNull();
+        error.ShouldContain("other dates in this column");
+    }
+
+    [Theory]
+    [InlineData(nameof(ImportDateOrder.MonthFirst), "05-23-2018", "03-04-2018", "2018-01-01")]
+    [InlineData(nameof(ImportDateOrder.DayFirst), "23/05/2018", "03/04/2018")]
+    [InlineData(nameof(ImportDateOrder.MonthFirst), "05-23-2018", "06-24-2018", "23-05-2018")]
+    [InlineData(nameof(ImportDateOrder.DayFirst), "05-23-2018", "23-05-2018")]
+    [InlineData(nameof(ImportDateOrder.DayFirst), "03-04-2018", "05/05/2018")]
+    public void DetectDateOrder_FollowsTheDatesOnlyOneOrderCanRead(string expected, params string[] texts) =>
+        PupilImportCells.DetectDateOrder(texts.Select(Text)).ShouldBe(Enum.Parse<ImportDateOrder>(expected));
+
+    [Fact]
+    public void DetectDateOrder_IgnoresTypedDatesAndSerials() =>
+        PupilImportCells.DetectDateOrder(
+            [new ImportCell("05/23/2018", 43243, null), new ImportCell("05/23/2018", null, new DateTime(2018, 5, 23, 0, 0, 0, DateTimeKind.Unspecified))])
+            .ShouldBe(ImportDateOrder.DayFirst);
 
     // 43223 is 3 May 2018 in Excel's 1900 date system.
     [Fact]
     public void TryDate_AcceptsAnExcelSerialTypedAsANumber()
     {
-        PupilImportCells.TryDate(new ImportCell("43223", 43223, null), out var date, out _).ShouldBeTrue();
+        PupilImportCells.TryDate(new ImportCell("43223", 43223, null), ImportDateOrder.DayFirst, out var date, out _).ShouldBeTrue();
         date.ShouldBe(new DateOnly(2018, 5, 3));
     }
 
     [Fact]
     public void TryDate_AcceptsADateFormattedCell()
     {
-        PupilImportCells.TryDate(new ImportCell("2018-05-03", null, new DateTime(2018, 5, 3, 0, 0, 0, DateTimeKind.Unspecified)), out var date, out _)
+        PupilImportCells.TryDate(new ImportCell("2018-05-03", null, new DateTime(2018, 5, 3, 0, 0, 0, DateTimeKind.Unspecified)), ImportDateOrder.DayFirst, out var date, out _)
             .ShouldBeTrue();
         date.ShouldBe(new DateOnly(2018, 5, 3));
     }
@@ -42,7 +80,7 @@ public sealed class PupilImportCellsTests
     [InlineData("3/5/018")]
     public void TryDate_RefusesAShortYearRatherThanGuessing(string text)
     {
-        PupilImportCells.TryDate(Text(text), out var date, out var error).ShouldBeFalse();
+        PupilImportCells.TryDate(Text(text), ImportDateOrder.DayFirst, out var date, out var error).ShouldBeFalse();
         date.ShouldBeNull();
         error.ShouldNotBeNull();
         error.ShouldContain("year in full");
@@ -54,12 +92,12 @@ public sealed class PupilImportCellsTests
     [InlineData("May 3rd")]
     [InlineData("00/00/0000")]
     public void TryDate_RefusesTextThatIsNotARealDate(string text) =>
-        PupilImportCells.TryDate(Text(text), out _, out _).ShouldBeFalse();
+        PupilImportCells.TryDate(Text(text), ImportDateOrder.DayFirst, out _, out _).ShouldBeFalse();
 
     [Fact]
     public void TryDate_BlankIsNoDateAndNoError()
     {
-        PupilImportCells.TryDate(ImportCell.Blank, out var date, out var error).ShouldBeTrue();
+        PupilImportCells.TryDate(ImportCell.Blank, ImportDateOrder.DayFirst, out var date, out var error).ShouldBeTrue();
         date.ShouldBeNull();
         error.ShouldBeNull();
     }

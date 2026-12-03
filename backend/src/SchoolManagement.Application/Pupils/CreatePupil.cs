@@ -19,8 +19,8 @@ namespace SchoolManagement.Application.Pupils;
 /// <param name="Sex">Male or female.</param>
 /// <param name="DateOfBirth">In the past. No age range is enforced.</param>
 /// <param name="Nationality"><see langword="null"/> defaults to <c>Nigerian</c>.</param>
-/// <param name="StateOfOrigin">One of the 36 states or the Federal Capital Territory — free text is rejected.</param>
-/// <param name="Lga">Must belong to <paramref name="StateOfOrigin"/> — free text is rejected.</param>
+/// <param name="StateOfOrigin">Required. Spelled canonically when it names one of the 36 states or the FCT; otherwise kept as typed.</param>
+/// <param name="Lga">Required. Spelled canonically when it names an LGA of <paramref name="StateOfOrigin"/>; otherwise kept as typed.</param>
 /// <param name="HomeAddress">The child's own address. Multi-line permitted.</param>
 /// <param name="PreviousSchool">Optional.</param>
 /// <param name="PreviousClass">Optional.</param>
@@ -62,7 +62,7 @@ public sealed record CreateAdmissionInput(
     string? AdmissionTypeNote,
     bool AssessmentRequired);
 
-/// <summary>Structural checks only — the age range, state/lga closed lists and character rules live in <see cref="Pupil.Create"/>.</summary>
+/// <summary>Structural checks only — the state/lga lengths and character rules live in <see cref="Pupil.Create"/>.</summary>
 internal sealed class CreatePupilCommandValidator : AbstractValidator<CreatePupilCommand>
 {
     public CreatePupilCommandValidator()
