@@ -122,7 +122,7 @@ function ContactsForm({ pupilId, items, canEdit }: { pupilId: string; items: Pup
               {slot.parent ? null : (
                 <TextField label={`${slot.title}: relationship to the pupil${slot.optional ? ' (optional)' : ''}`} value={entry.relationship} onChange={(value) => set(slot.role, 'relationship', value)} />
               )}
-              <TextField label={`${slot.title}: phone${slot.optional ? ' (optional)' : ''}`} value={entry.phone} inputMode="tel" placeholder="08031234567" onChange={(value) => set(slot.role, 'phone', value)} />
+              <TextField label={`${slot.title}: phone${slot.optional ? ' (optional)' : ''}`} value={entry.phone} inputMode="tel" placeholder="08031234567 or +44…" onChange={(value) => set(slot.role, 'phone', value)} />
               {slot.parent ? (
                 <>
                   <TextField label={`${slot.title}: WhatsApp (optional)`} value={entry.whatsappNumber} inputMode="tel" onChange={(value) => set(slot.role, 'whatsappNumber', value)} />

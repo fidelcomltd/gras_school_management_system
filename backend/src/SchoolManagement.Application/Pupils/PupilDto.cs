@@ -18,8 +18,8 @@ namespace SchoolManagement.Application.Pupils;
 /// <param name="DateOfBirth">ISO-8601 date.</param>
 /// <param name="AgeYears">Derived, not stored — whole years as of today (spec 6.5.4's term-end computation is result-sheet-specific and out of scope; see <c>backend/docs/ASSUMPTIONS.md</c> §2.27).</param>
 /// <param name="Nationality">Free text; defaults <c>Nigerian</c>.</param>
-/// <param name="StateOfOrigin">One of the 36 states or the FCT.</param>
-/// <param name="Lga">One of <see cref="StateOfOrigin"/>'s Local Government Areas.</param>
+/// <param name="StateOfOrigin">Usually one of the 36 states or the FCT, but free text is accepted.</param>
+/// <param name="Lga">Usually one of <see cref="StateOfOrigin"/>'s Local Government Areas, but free text is accepted.</param>
 /// <param name="HomeAddress">The child's own address.</param>
 /// <param name="PreviousSchool"><see langword="null"/> when not supplied.</param>
 /// <param name="PreviousClass"><see langword="null"/> when not supplied.</param>

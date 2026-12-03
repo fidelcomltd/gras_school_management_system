@@ -289,6 +289,25 @@ public static class NigerianGeography
         LgasByState.TryGetValue(canonicalState, out var lgas) ? lgas : [];
 
     /// <summary>
+    /// The state as stored: the canonical spelling when <paramref name="rawState"/> is on <see cref="States"/>, otherwise
+    /// the text as typed, trimmed; <see langword="null"/> when blank. Off-list text is accepted for now (project lead,
+    /// 2026-12-03): sheets imported from Google Forms spell states and LGAs every way, and refusing them blocked imports.
+    /// </summary>
+    public static string? ResolveState(string? rawState) =>
+        string.IsNullOrWhiteSpace(rawState) ? null
+        : TryNormalizeState(rawState, out var canonical) ? canonical
+        : rawState.Trim();
+
+    /// <summary>
+    /// The LGA as stored: the canonical spelling when <paramref name="rawLga"/> is one of <paramref name="state"/>'s LGAs,
+    /// otherwise the text as typed, trimmed; <see langword="null"/> when blank. See <see cref="ResolveState"/>.
+    /// </summary>
+    public static string? ResolveLga(string state, string? rawLga) =>
+        string.IsNullOrWhiteSpace(rawLga) ? null
+        : !string.IsNullOrWhiteSpace(state) && TryNormalizeLga(state, rawLga, out var canonical) ? canonical
+        : rawLga.Trim();
+
+    /// <summary>
     /// Attempts to resolve <paramref name="rawState"/> (any casing/whitespace) against
     /// <see cref="States"/>. Returns the canonical spelling on success.
     /// </summary>

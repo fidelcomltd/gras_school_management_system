@@ -84,7 +84,7 @@ public interface IPupilRepository
     /// <param name="surname">Exact match, case-insensitive.</param>
     /// <param name="firstName">Exact match, case-insensitive.</param>
     /// <param name="dateOfBirth">Exact match.</param>
-    /// <param name="contactPhone">Canonical +234 form; when given, surname plus any contact phone also matches.</param>
+    /// <param name="contactPhone">Canonical form (see ContactPhoneNumber); when given, surname plus any contact phone also matches.</param>
     /// <param name="maxResults">A small cap — this is a candidates panel, not a paged list.</param>
     /// <param name="asOfDate">"Today", for each row's derived age.</param>
     /// <param name="cancellationToken">Propagated to the underlying query.</param>
