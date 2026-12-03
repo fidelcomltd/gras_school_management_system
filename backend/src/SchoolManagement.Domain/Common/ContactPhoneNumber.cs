@@ -7,9 +7,9 @@ namespace SchoolManagement.Domain.Common;
 /// and is stored as <c>+</c> and its digits.
 /// </summary>
 /// <remarks>
-/// Accepted after dropping spaces, dashes, dots and brackets: the two Nigerian forms; <c>234</c> and 10 digits; or a
-/// country code and number of 8 to 15 digits in all (the E.164 limit) written with a leading <c>+</c> or <c>00</c>, or
-/// of 11 to 15 digits written with neither. A <c>+234</c> number is still held to the Nigerian length. A foreign number
+/// Accepted after dropping spaces of any kind, dashes, dots and brackets: the two Nigerian forms; <c>234</c> and 10
+/// digits; or a country code and number of 8 to 15 digits in all (the E.164 limit) written with a leading <c>+</c> or
+/// <c>00</c>, or of 11 to 15 digits written with neither. A <c>+234</c> number is still held to the Nigerian length. A foreign number
 /// written without its country code is refused, because nobody in Nigeria could dial it, and an 11-digit one starting
 /// with 0 reads as Nigerian.
 /// </remarks>
@@ -31,7 +31,8 @@ public static class ContactPhoneNumber
     /// <returns><see langword="true"/> when <paramref name="raw"/> is a number this type accepts.</returns>
     public static bool TryNormalize(string? raw, out string normalized)
     {
-        var tidy = string.Concat((raw ?? string.Empty).Where(character => character is not (' ' or '-' or '.' or '(' or ')')));
+        var tidy = string.Concat((raw ?? string.Empty)
+            .Where(character => !char.IsWhiteSpace(character) && character is not ('-' or '.' or '(' or ')')));
         if (NigerianPhoneNumber.TryNormalize(tidy, out normalized))
         {
             return true;

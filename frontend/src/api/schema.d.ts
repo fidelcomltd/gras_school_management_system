@@ -9209,7 +9209,7 @@ export interface components {
             /** @description Guardian and emergency roles only. */
             relationship: null | string;
             /**
-             * @description Canonical `+234` form. Null only for an alternative emergency contact recorded without one.
+             * @description Canonical `+234` form, or `+` and the digits for a number abroad. Null only for an alternative emergency contact recorded without one.
              * @example +2348031234567
              */
             phone: null | string;
@@ -9654,12 +9654,12 @@ export interface components {
              */
             nationality: string;
             /**
-             * @description One of the 36 states or the FCT.
+             * @description Usually one of the 36 states or the FCT, but free text is accepted.
              * @example Anambra
              */
             stateOfOrigin: string;
             /**
-             * @description One of string PupilDto.StateOfOrigin's Local Government Areas.
+             * @description Usually one of string PupilDto.StateOfOrigin's Local Government Areas, but free text is accepted.
              * @example Awka South
              */
             lga: string;

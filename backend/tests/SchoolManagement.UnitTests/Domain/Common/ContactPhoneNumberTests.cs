@@ -10,6 +10,7 @@ public sealed class ContactPhoneNumberTests
     [InlineData("0801 234 5678", "+2348012345678")]
     [InlineData("2348012345678", "+2348012345678")]
     [InlineData("+44 7911 123456", "+447911123456")]
+    [InlineData("+44\u00A07911\u00A0123456", "+447911123456")] // pasted with non-breaking spaces
     [InlineData("(+1) 555-123-4567", "+15551234567")]
     [InlineData("00447911123456", "+447911123456")]
     [InlineData("447911123456", "+447911123456")]

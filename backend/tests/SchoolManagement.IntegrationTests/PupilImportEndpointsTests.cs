@@ -164,7 +164,6 @@ public sealed class PupilImportEndpointsTests(ApiTestFixture fixture) : Integrat
         audit.AfterJson.ShouldNotContain("Asthma");
     }
 
-    // Spec 6.5.10: a number already held (after a manual correction) burns ONE serial, never the whole batch's.
     // A Google Forms export (project lead, 2026-12-03): month-first dates the school cannot change, an LGA spelt the
     // parent's way, and a parent living abroad. All three are taken as written.
     [Fact]
@@ -176,11 +175,12 @@ public sealed class PupilImportEndpointsTests(ApiTestFixture fixture) : Integrat
         var okafor = Row("Okafor", "Chidera", levelName, "A", dateOfBirth: "05-23-2019");
         okafor["LGA"] = "Awka-South L.G.A";
         okafor["Mother Phone"] = "+44 7911 123456";
+        var eze = Row("Eze", "Ifeanyi", levelName, "A", dateOfBirth: "06-24-2019");
         var bello = Row("Bello", "Amina", levelName, "A", dateOfBirth: "03-04-2020");
-        var file = Workbook(okafor, bello);
+        var file = Workbook(okafor, eze, bello);
 
         var report = await ValidateAsync(jar, file);
-        report.AcceptedCount.ShouldBe(2, string.Join("; ", report.Rows.SelectMany(row => row.Errors).Select(issue => issue.Message)));
+        report.AcceptedCount.ShouldBe(3, string.Join("; ", report.Rows.SelectMany(row => row.Errors).Select(issue => issue.Message)));
         using var response = await CommitAsync(jar, file, report.FileSha256);
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
 
@@ -198,6 +198,7 @@ public sealed class PupilImportEndpointsTests(ApiTestFixture fixture) : Integrat
         mother.Phone.ShouldBe("+447911123456");
     }
 
+    // Spec 6.5.10: a number already held (after a manual correction) burns ONE serial, never the whole batch's.
     [Fact]
     public async Task Commit_ANumberAlreadyHeld_BurnsOneSerialOnly()
     {

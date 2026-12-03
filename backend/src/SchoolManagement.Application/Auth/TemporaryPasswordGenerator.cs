@@ -8,9 +8,10 @@ namespace SchoolManagement.Application.Auth;
 /// Digits only (project lead, 2026-09-30): it is read out or copied by hand to the new admin, and a string of digits
 /// survives that where mixed-case letters did not. Spec 6.1.11's letter rule is not needed here: a temporary password
 /// only signs in to the change-password screen, and the password the admin chooses there meets the full rule.
-/// Six digits (project lead, 2026-12-03): twelve was too long to read out. About 20 bits, which is enough for a
-/// single-use password that only opens the change-password screen, behind a lockout of
-/// <see cref="AuthPolicy.LockoutFailureThreshold"/> failures per <see cref="AuthPolicy.LockoutWindow"/>.
+/// Six digits (project lead, 2026-12-03): twelve was too long to read out. ACCEPTED RISK: about 20 bits, and the password
+/// stays valid until the admin changes it (no expiry), so an account left unclaimed can be guessed online, behind a
+/// lockout of <see cref="AuthPolicy.LockoutFailureThreshold"/> failures per <see cref="AuthPolicy.LockoutWindow"/>
+/// (roughly a million guesses for 480 a day). Whoever guesses it sets the account's password. Hand it over promptly.
 /// </summary>
 public static class TemporaryPasswordGenerator
 {

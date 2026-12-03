@@ -81,10 +81,13 @@ internal sealed class PupilImportProcessor(
         var today = SchoolTime.Today(timeProvider.GetUtcNow());
         var profile = await schoolProfiles.GetReadOnlySingletonAsync(cancellationToken).ConfigureAwait(false);
         var readers = sheet.Rows.Select(row => new RowReader(row, columns)).ToList();
-        // Per column: dates of birth may come from a Google Form (month first) and admission dates from the school.
+        // Per column, as dates of birth may come from a Google Form and admission dates from the school; a column with
+        // nothing to go on follows the other.
+        var birthDates = readers.ConvertAll(row => row.Cell(PupilImportColumns.DateOfBirth));
+        var admissionDates = readers.ConvertAll(row => row.Cell(PupilImportColumns.AdmissionDate));
         var dateOrders = new DateOrders(
-            PupilImportCells.DetectDateOrder(readers.Select(row => row.Cell(PupilImportColumns.DateOfBirth))),
-            PupilImportCells.DetectDateOrder(readers.Select(row => row.Cell(PupilImportColumns.AdmissionDate))));
+            PupilImportCells.DetectDateOrder(birthDates, admissionDates),
+            PupilImportCells.DetectDateOrder(admissionDates, birthDates));
         var drafts = readers.ConvertAll(row => BuildRow(row, dateOrders, session, arms, today, mode, profile));
 
         FlagDuplicatesInFile(drafts);
@@ -490,9 +493,10 @@ internal sealed class PupilImportProcessor(
         _ => PupilImportColumns.PreferredHospital,
     };
 
-    /// <summary>One row's cells, looked up by template column name.</summary>
+    /// <summary>The order each date column is read in.</summary>
     private readonly record struct DateOrders(ImportDateOrder DateOfBirth, ImportDateOrder AdmissionDate);
 
+    /// <summary>One row's cells, looked up by template column name.</summary>
     private readonly struct RowReader(ImportSheetRow row, Dictionary<string, int> columns)
     {
         public int SheetRow => row.SheetRow;

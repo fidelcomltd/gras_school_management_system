@@ -7,7 +7,7 @@ namespace SchoolManagement.Application.Pupils.Records;
 /// <param name="Role">Which of the five slots.</param>
 /// <param name="FullName">Two words minimum.</param>
 /// <param name="Relationship">Guardian and emergency roles only.</param>
-/// <param name="Phone">Canonical <c>+234</c> form. Null only for an alternative emergency contact recorded without one.</param>
+/// <param name="Phone">Canonical <c>+234</c> form, or <c>+</c> and the digits for a number abroad. Null only for an alternative emergency contact recorded without one.</param>
 /// <param name="WhatsappNumber">Father and mother only.</param>
 /// <param name="Occupation">Father and mother only.</param>
 /// <param name="Email">Optional.</param>
