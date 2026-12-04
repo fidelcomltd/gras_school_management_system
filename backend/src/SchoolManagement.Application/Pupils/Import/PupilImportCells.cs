@@ -18,10 +18,66 @@ internal static partial class PupilImportCells
     /// <summary>31 December 9999.</summary>
     private const double MaxSerial = 2958465;
 
-    private const string DateFormatMessage = "Enter the date as DD/MM/YYYY, for example 03/05/2018.";
+    private const string DateFormatMessage =
+        "Enter the date as day/month/year or month/day/year with the year in full, for example 23/05/2018, or as 2018-05-23.";
 
-    /// <summary>DD/MM/YYYY (also with - or .), YYYY-MM-DD (also with /), or an Excel date serial. Two-digit years are refused.</summary>
-    public static bool TryDate(ImportCell cell, out DateOnly? date, out string? error)
+    /// <summary>
+    /// Which way <paramref name="column"/> writes its numeric dates, judged by the dates only one order can read: 23/05/2018
+    /// is day first, 05/23/2018 month first (Google Forms writes MM-DD-YYYY and the school cannot change it). A column with
+    /// no such date borrows <paramref name="otherColumn"/>'s, since a Google Forms sheet writes every date one way.
+    /// </summary>
+    /// <remarks>
+    /// Day first, the template's order, when nothing shows month first, so a template file is read as it always was. Month
+    /// first only on clear evidence: at least <see cref="MinMonthFirstEvidence"/> dates, outnumbering day-first ones
+    /// <see cref="DecisiveRatio"/> to one. Day first likewise outnumbers month first. Anything closer, including one stray
+    /// 04/13/2018 in a day-first file, is <see cref="ImportDateOrder.Unsettled"/>: dates that read both ways are refused,
+    /// never guessed. Typed dates, serials, YYYY-MM-DD and short years carry no evidence.
+    /// </remarks>
+    public static ImportDateOrder DetectDateOrder(IEnumerable<ImportCell> column, IEnumerable<ImportCell> otherColumn)
+    {
+        var (dayFirst, monthFirst) = Evidence(column);
+        if (dayFirst + monthFirst == 0)
+        {
+            (dayFirst, monthFirst) = Evidence(otherColumn);
+        }
+
+        return monthFirst == 0 ? ImportDateOrder.DayFirst
+            : monthFirst >= MinMonthFirstEvidence && monthFirst >= DecisiveRatio * dayFirst ? ImportDateOrder.MonthFirst
+            : dayFirst >= DecisiveRatio * monthFirst ? ImportDateOrder.DayFirst
+            : ImportDateOrder.Unsettled;
+    }
+
+    private const int MinMonthFirstEvidence = 2;
+    private const int DecisiveRatio = 3;
+
+    private static (int DayFirst, int MonthFirst) Evidence(IEnumerable<ImportCell> cells)
+    {
+        var dayFirst = 0;
+        var monthFirst = 0;
+        foreach (var cell in cells)
+        {
+            if (cell.Date is not null || cell.Number is not null
+                || Numeric().Match(cell.Text) is not { Success: true } match || match.Groups["y"].Value.Length != 4)
+            {
+                continue;
+            }
+
+            var first = int.Parse(match.Groups["a"].Value, CultureInfo.InvariantCulture);
+            var second = int.Parse(match.Groups["b"].Value, CultureInfo.InvariantCulture);
+            dayFirst += first > 12 && second is >= 1 and <= 12 ? 1 : 0;
+            monthFirst += second > 12 && first is >= 1 and <= 12 ? 1 : 0;
+        }
+
+        return (dayFirst, monthFirst);
+    }
+
+    /// <summary>
+    /// DD/MM/YYYY or MM/DD/YYYY (also with - or .) read in the column's <paramref name="order"/>, YYYY-MM-DD (also with
+    /// /), or an Excel date serial. Two-digit years are refused, and so is a date only the other order can read, as a
+    /// likely slip. Under <see cref="ImportDateOrder.Unsettled"/> a date that reads both ways is refused and one that reads
+    /// only one way is read that way.
+    /// </summary>
+    public static bool TryDate(ImportCell cell, ImportDateOrder order, out DateOnly? date, out string? error)
     {
         date = null;
         error = null;
@@ -42,9 +98,9 @@ internal static partial class PupilImportCells
             return true;
         }
 
-        if (DayFirst().Match(text) is { Success: true } dayFirst)
+        if (Numeric().Match(text) is { Success: true } numeric)
         {
-            return TryCompose(dayFirst.Groups["y"].Value, dayFirst.Groups["m"].Value, dayFirst.Groups["d"].Value, text, out date, out error);
+            return TryNumeric(numeric, order, text, out date, out error);
         }
 
         if (YearFirst().Match(text) is { Success: true } yearFirst)
@@ -167,12 +223,13 @@ internal static partial class PupilImportCells
     }
 
     /// <summary>
-    /// Phone text tidied for <c>NigerianPhoneNumber</c>, which then judges it: spaces, dashes, dots and brackets dropped,
+    /// Phone text tidied for <c>ContactPhoneNumber</c>, which then judges it: spaces, dashes, dots and brackets dropped,
     /// <c>234...</c> given its plus, and the leading 0 restored that a spreadsheet strips when a phone is typed as a number.
     /// </summary>
     public static string? Phone(ImportCell cell)
     {
-        var tidy = string.Concat(cell.Text.Where(character => character is not (' ' or '-' or '.' or '(' or ')')));
+        var tidy = string.Concat(
+            cell.Text.Where(character => !char.IsWhiteSpace(character) && character is not ('-' or '.' or '(' or ')')));
         if (tidy.Length == 0)
         {
             return null;
@@ -221,6 +278,41 @@ internal static partial class PupilImportCells
         return true;
     }
 
+    private static bool TryNumeric(Match numeric, ImportDateOrder order, string text, out DateOnly? date, out string? error)
+    {
+        var a = numeric.Groups["a"].Value;
+        var b = numeric.Groups["b"].Value;
+        var y = numeric.Groups["y"].Value;
+        if (y.Length != 4)
+        {
+            return TryCompose(y, b, a, text, out date, out error);
+        }
+
+        var first = int.Parse(a, CultureInfo.InvariantCulture);
+        var second = int.Parse(b, CultureInfo.InvariantCulture);
+        var onlyDayFirst = first > 12 && second is >= 1 and <= 12;
+        var onlyMonthFirst = second > 12 && first is >= 1 and <= 12;
+
+        switch (order)
+        {
+            case ImportDateOrder.DayFirst when onlyMonthFirst:
+            case ImportDateOrder.MonthFirst when onlyDayFirst:
+                date = null;
+                error = $"{text} is written {(onlyDayFirst ? "day" : "month")} first, but the other dates in this column are " +
+                    $"written {(onlyDayFirst ? "month" : "day")} first. Check it, or write it as YYYY-MM-DD.";
+                return false;
+            case ImportDateOrder.Unsettled when first is >= 1 and <= 12 && second is >= 1 and <= 12 && first != second:
+                date = null;
+                error = $"{text} could be day first or month first, and this column's dates are written both ways. " +
+                    "Write it as YYYY-MM-DD, for example 2018-05-23.";
+                return false;
+        }
+
+        return order == ImportDateOrder.MonthFirst || (order == ImportDateOrder.Unsettled && onlyMonthFirst)
+            ? TryCompose(y, a, b, text, out date, out error)
+            : TryCompose(y, b, a, text, out date, out error);
+    }
+
     private static bool TryCompose(string year, string month, string day, string text, out DateOnly? date, out string? error)
     {
         date = null;
@@ -244,9 +336,22 @@ internal static partial class PupilImportCells
         return true;
     }
 
-    [GeneratedRegex(@"^(?<d>\d{1,2})[/.\-](?<m>\d{1,2})[/.\-](?<y>\d{1,4})$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
-    private static partial Regex DayFirst();
+    [GeneratedRegex(@"^(?<a>\d{1,2})[/.\-](?<b>\d{1,2})[/.\-](?<y>\d{1,4})$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex Numeric();
 
     [GeneratedRegex(@"^(?<y>\d{4})[/\-](?<m>\d{1,2})[/\-](?<d>\d{1,2})$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex YearFirst();
+}
+
+/// <summary>Which way a file writes its numeric dates; see <see cref="PupilImportCells.DetectDateOrder"/>.</summary>
+internal enum ImportDateOrder
+{
+    /// <summary>DD/MM/YYYY, the template's order and the default.</summary>
+    DayFirst,
+
+    /// <summary>MM/DD/YYYY, as Google Forms writes it.</summary>
+    MonthFirst,
+
+    /// <summary>The evidence is too thin or too mixed to say: a date that reads both ways is refused.</summary>
+    Unsettled,
 }

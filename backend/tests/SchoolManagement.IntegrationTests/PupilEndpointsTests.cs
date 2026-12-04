@@ -82,18 +82,19 @@ public sealed class PupilEndpointsTests(ApiTestFixture fixture) : IntegrationTes
     }
 
     [Fact]
-    public async Task Create_WithFreeTextStateOfOrigin_Returns422()
+    public async Task Create_WithFreeTextStateOfOrigin_KeepsItAsTyped()
     {
         RequireDatabase();
 
+        // Free text for now (project lead, 2026-12-03): imported sheets spell states and LGAs every way.
         var jar = await SignInWithGrantAsync([Privileges.Pupil.Create], ScopeType.SchoolWide);
         var command = (await CreateCommandAsync("Okafor", "Chidera")) with { StateOfOrigin = "Not A Real State" };
 
         var response = await PostAsync(PupilsUrl, jar, command, $"key-{Guid.NewGuid():N}");
 
-        response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
         using var document = await ReadJsonAsync(response);
-        document.RootElement.GetProperty("errorCode").GetString().ShouldBe("pupil.state_of_origin_invalid");
+        document.RootElement.GetProperty("stateOfOrigin").GetString().ShouldBe("Not A Real State");
     }
 
     [Fact]

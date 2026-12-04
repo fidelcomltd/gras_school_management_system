@@ -80,7 +80,15 @@ internal sealed class PupilImportProcessor(
         var arms = await ArmDirectory.LoadAsync(session, classLevels, armRepository, cancellationToken).ConfigureAwait(false);
         var today = SchoolTime.Today(timeProvider.GetUtcNow());
         var profile = await schoolProfiles.GetReadOnlySingletonAsync(cancellationToken).ConfigureAwait(false);
-        var drafts = sheet.Rows.Select(row => BuildRow(new RowReader(row, columns), session, arms, today, mode, profile)).ToList();
+        var readers = sheet.Rows.Select(row => new RowReader(row, columns)).ToList();
+        // Per column, as dates of birth may come from a Google Form and admission dates from the school; a column with
+        // nothing to go on follows the other.
+        var birthDates = readers.ConvertAll(row => row.Cell(PupilImportColumns.DateOfBirth));
+        var admissionDates = readers.ConvertAll(row => row.Cell(PupilImportColumns.AdmissionDate));
+        var dateOrders = new DateOrders(
+            PupilImportCells.DetectDateOrder(birthDates, admissionDates),
+            PupilImportCells.DetectDateOrder(admissionDates, birthDates));
+        var drafts = readers.ConvertAll(row => BuildRow(row, dateOrders, session, arms, today, mode, profile));
 
         FlagDuplicatesInFile(drafts);
         await CheckKeptNumbersAsync(drafts, cancellationToken).ConfigureAwait(false);
@@ -125,7 +133,7 @@ internal sealed class PupilImportProcessor(
     }
 
     private static PupilImportDraft BuildRow(
-        RowReader row, AcademicSession session, ArmDirectory arms, DateOnly today, PupilImportMode mode, SchoolProfile profile)
+        RowReader row, DateOrders dateOrders, AcademicSession session, ArmDirectory arms, DateOnly today, PupilImportMode mode, SchoolProfile profile)
     {
         var draft = new PupilImportDraft(row.SheetRow, row.Text(PupilImportColumns.Surname), row.Text(PupilImportColumns.FirstName));
         var pupilId = Guid.CreateVersion7();
@@ -145,7 +153,7 @@ internal sealed class PupilImportProcessor(
             draft.Error(PupilImportColumns.Sex, "Enter Male or Female.");
         }
 
-        if (!PupilImportCells.TryDate(row.Cell(PupilImportColumns.DateOfBirth), out var dateOfBirth, out var dobError))
+        if (!PupilImportCells.TryDate(row.Cell(PupilImportColumns.DateOfBirth), dateOrders.DateOfBirth, out var dateOfBirth, out var dobError))
         {
             draft.Error(PupilImportColumns.DateOfBirth, dobError!);
         }
@@ -156,7 +164,7 @@ internal sealed class PupilImportProcessor(
 
         draft.DateOfBirth = dateOfBirth;
 
-        if (!PupilImportCells.TryDate(row.Cell(PupilImportColumns.AdmissionDate), out var dateAdmitted, out var admittedError))
+        if (!PupilImportCells.TryDate(row.Cell(PupilImportColumns.AdmissionDate), dateOrders.AdmissionDate, out var dateAdmitted, out var admittedError))
         {
             draft.Error(PupilImportColumns.AdmissionDate, admittedError!);
         }
@@ -484,6 +492,9 @@ internal sealed class PupilImportProcessor(
         _ when code.StartsWith("health.hospital_phone", StringComparison.Ordinal) => PupilImportColumns.HospitalPhone,
         _ => PupilImportColumns.PreferredHospital,
     };
+
+    /// <summary>The order each date column is read in.</summary>
+    private readonly record struct DateOrders(ImportDateOrder DateOfBirth, ImportDateOrder AdmissionDate);
 
     /// <summary>One row's cells, looked up by template column name.</summary>
     private readonly struct RowReader(ImportSheetRow row, Dictionary<string, int> columns)

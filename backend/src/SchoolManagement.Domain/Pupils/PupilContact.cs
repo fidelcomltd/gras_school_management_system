@@ -144,9 +144,9 @@ public sealed class PupilContact : Entity<Guid>, IAuditableEntity
         var cleanPhone = PersonFields.Clean(phone);
         if (cleanPhone is not null || !partialAllowed)
         {
-            if (!NigerianPhoneNumber.TryNormalize(cleanPhone ?? string.Empty, out var normalisedPhone))
+            if (!ContactPhoneNumber.TryNormalize(cleanPhone, out var normalisedPhone))
             {
-                return Result.Failure(Error.Validation("contact.phone_invalid", "Enter a Nigerian phone number, for example 08031234567."));
+                return Result.Failure(Error.Validation("contact.phone_invalid", ContactPhoneNumber.Hint));
             }
 
             canonicalPhone = normalisedPhone;
@@ -155,9 +155,9 @@ public sealed class PupilContact : Entity<Guid>, IAuditableEntity
         string? canonicalWhatsapp = null;
         if (parent && PersonFields.Clean(whatsappNumber) is { } whatsapp)
         {
-            if (!NigerianPhoneNumber.TryNormalize(whatsapp, out var normalised))
+            if (!ContactPhoneNumber.TryNormalize(whatsapp, out var normalised))
             {
-                return Result.Failure(Error.Validation("contact.whatsapp_invalid", "Enter the WhatsApp number as a Nigerian phone number."));
+                return Result.Failure(Error.Validation("contact.whatsapp_invalid", "WhatsApp number: " + ContactPhoneNumber.Hint));
             }
 
             canonicalWhatsapp = normalised;

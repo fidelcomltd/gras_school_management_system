@@ -78,23 +78,34 @@ public sealed class PupilTests
         result.Error.Description.ShouldBe($"A date of birth of {dateOfBirth:dd/MM/yyyy} is not in the past. Check the date.");
     }
 
+    // Free text for now (project lead, 2026-12-03): imported sheets spell states and LGAs every way.
     [Fact]
-    public void Create_WithAFreeTextStateOfOrigin_Rejects()
+    public void Create_KeepsAnOffListStateAndLgaAsTyped()
     {
-        var result = CreateValid(stateOfOrigin: "Anam Bra", lga: "Awka South");
+        var pupil = CreateValid(stateOfOrigin: " Anam Bra ", lga: "Awka-South").Value;
 
-        result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("pupil.state_of_origin_invalid");
+        pupil.StateOfOrigin.ShouldBe("Anam Bra");
+        pupil.Lga.ShouldBe("Awka-South");
     }
 
     [Fact]
-    public void Create_WithALgaFromTheWrongState_Rejects()
+    public void Create_SpellsAListedStateAndLgaCanonically()
     {
-        var result = CreateValid(stateOfOrigin: "Lagos", lga: "Awka South");
+        var pupil = CreateValid(stateOfOrigin: "anambra", lga: "awka south").Value;
 
-        result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("pupil.lga_invalid");
+        pupil.StateOfOrigin.ShouldBe("Anambra");
+        pupil.Lga.ShouldBe("Awka South");
     }
+
+    [Theory]
+    [InlineData(" ", "Awka South", "pupil.state_of_origin_required")]
+    [InlineData("Anambra", " ", "pupil.lga_required")]
+    public void Create_StillRequiresStateAndLga(string state, string lga, string code) =>
+        CreateValid(stateOfOrigin: state, lga: lga).Error.Code.ShouldBe(code);
+
+    [Fact]
+    public void Create_RefusesAnLgaLongerThanTheColumn() =>
+        CreateValid(stateOfOrigin: "Lagos", lga: new string('a', Pupil.LgaMaxLength + 1)).Error.Code.ShouldBe("pupil.lga_too_long");
 
     [Theory]
     [InlineData("anambra")]
@@ -160,15 +171,16 @@ public sealed class PupilTests
     }
 
     [Fact]
-    public void UpdateBiographical_ChangingStateWithoutANewLga_RevalidatesTheExistingLgaAgainstTheNewState()
+    public void UpdateBiographical_ChangingStateWithoutANewLga_KeepsTheLgaOnFile()
     {
         var pupil = CreateValid(stateOfOrigin: "Anambra", lga: "Awka South").Value;
 
         var result = pupil.UpdateBiographical(
             null, null, null, null, null, Today, null, stateOfOrigin: "Lagos", lga: null, null, null, null, null);
 
-        result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("pupil.lga_invalid_after_state_change");
+        result.IsSuccess.ShouldBeTrue();
+        pupil.StateOfOrigin.ShouldBe("Lagos");
+        pupil.Lga.ShouldBe("Awka South");
     }
 
     [Fact]

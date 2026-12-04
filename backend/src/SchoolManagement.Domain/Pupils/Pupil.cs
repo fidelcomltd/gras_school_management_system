@@ -113,10 +113,10 @@ public sealed partial class Pupil : Entity<Guid>, IAuditableEntity
     /// <summary>Free text with an autocomplete on the client; defaults <see cref="DefaultNationality"/>.</summary>
     public string Nationality { get; private set; }
 
-    /// <summary>One of <see cref="NigerianGeography.States"/> — never free text (spec 6.5.4).</summary>
+    /// <summary>Canonically spelled when on <see cref="NigerianGeography.States"/>; free text otherwise, for now (2026-12-03).</summary>
     public string StateOfOrigin { get; private set; }
 
-    /// <summary>One of <see cref="StateOfOrigin"/>'s LGAs per <see cref="NigerianGeography"/> — never free text.</summary>
+    /// <summary>Canonically spelled when one of <see cref="StateOfOrigin"/>'s LGAs; free text otherwise, for now (2026-12-03).</summary>
     public string Lga { get; private set; }
 
     /// <summary>The child's own home address — distinct from any contact's address (spec 6.5.4).</summary>
@@ -159,10 +159,7 @@ public sealed partial class Pupil : Entity<Guid>, IAuditableEntity
     public string? ModifiedBy { get; set; }
 
     /// <summary>
-    /// Creates a new, pending pupil record. The caller (the command handler) has already resolved
-    /// <paramref name="stateOfOrigin"/>/<paramref name="lga"/> to canonical spellings via
-    /// <see cref="NigerianGeography"/> — this method re-validates them anyway, because a domain
-    /// invariant that only the caller enforces is not really an invariant.
+    /// Creates a new, pending pupil record.
     /// </summary>
     /// <param name="id">A fresh <see cref="Guid.CreateVersion7()"/> value.</param>
     /// <param name="surname">1..60 characters, letters/spaces/hyphens/apostrophes.</param>
@@ -172,8 +169,8 @@ public sealed partial class Pupil : Entity<Guid>, IAuditableEntity
     /// <param name="dateOfBirth">Before <paramref name="asOfDate"/>. No age range is enforced.</param>
     /// <param name="asOfDate">"Now", for the in-the-past check — never computed internally (spec: inject <c>TimeProvider</c>, never call it here).</param>
     /// <param name="nationality"><see langword="null"/> or blank defaults to <see cref="DefaultNationality"/>.</param>
-    /// <param name="stateOfOrigin">Must resolve to one of <see cref="NigerianGeography.States"/>.</param>
-    /// <param name="lga">Must resolve to one of <paramref name="stateOfOrigin"/>'s LGAs.</param>
+    /// <param name="stateOfOrigin">Required; spelled canonically when on <see cref="NigerianGeography.States"/>, else kept as typed.</param>
+    /// <param name="lga">Required; spelled canonically when one of <paramref name="stateOfOrigin"/>'s LGAs, else kept as typed.</param>
     /// <param name="homeAddress">The child's own address. Multi-line permitted.</param>
     /// <param name="previousSchool">Optional.</param>
     /// <param name="previousClass">Optional.</param>
@@ -230,18 +227,18 @@ public sealed partial class Pupil : Entity<Guid>, IAuditableEntity
                 "pupil.nationality_too_long", $"Nationality must be at most {NationalityMaxLength} characters."));
         }
 
-        if (!NigerianGeography.TryNormalizeState(stateOfOrigin, out var canonicalState))
+        if (CheckState(stateOfOrigin) is { IsFailure: true } stateProblem)
         {
-            return Result.Failure<Pupil>(Error.Validation(
-                "pupil.state_of_origin_invalid",
-                "State of origin must be one of the 36 states or the Federal Capital Territory."));
+            return Result.Failure<Pupil>(stateProblem.Error);
         }
 
-        if (!NigerianGeography.TryNormalizeLga(canonicalState, lga, out var canonicalLga))
+        var canonicalState = NigerianGeography.ResolveState(stateOfOrigin)!;
+        if (CheckLga(canonicalState, lga) is { IsFailure: true } lgaProblem)
         {
-            return Result.Failure<Pupil>(Error.Validation(
-                "pupil.lga_invalid", $"{lga} is not a Local Government Area of {canonicalState}."));
+            return Result.Failure<Pupil>(lgaProblem.Error);
         }
+
+        var canonicalLga = NigerianGeography.ResolveLga(canonicalState, lga)!;
 
         if (string.IsNullOrWhiteSpace(homeAddress))
         {
@@ -364,35 +361,24 @@ public sealed partial class Pupil : Entity<Guid>, IAuditableEntity
 
         if (stateOfOrigin is not null)
         {
-            if (!NigerianGeography.TryNormalizeState(stateOfOrigin, out nextState))
+            if (CheckState(stateOfOrigin) is { IsFailure: true } stateProblem)
             {
-                return Result.Failure(Error.Validation(
-                    "pupil.state_of_origin_invalid",
-                    "State of origin must be one of the 36 states or the Federal Capital Territory."));
+                return stateProblem;
             }
+
+            nextState = NigerianGeography.ResolveState(stateOfOrigin)!;
         }
 
-        // A new lga is validated against the FINAL state (either the one just supplied above, or the
-        // one already on the record) — never the pre-update state, so "change both in one request"
-        // works and "change lga only" is checked against the record's existing state.
+        // Spelled canonically against the FINAL state, so "change both in one request" works. Not checked against it:
+        // state and LGA are free text for now (NigerianGeography.ResolveState), so a changed state keeps the LGA on file.
         if (lga is not null)
         {
-            if (!NigerianGeography.TryNormalizeLga(nextState, lga, out nextLga))
+            if (CheckLga(nextState, lga) is { IsFailure: true } lgaProblem)
             {
-                return Result.Failure(Error.Validation(
-                    "pupil.lga_invalid", $"{lga} is not a Local Government Area of {nextState}."));
+                return lgaProblem;
             }
-        }
-        else if (stateOfOrigin is not null && !string.Equals(nextState, StateOfOrigin, StringComparison.Ordinal))
-        {
-            // The state changed but lga did not — the OLD lga is not guaranteed to belong to the NEW
-            // state, so re-validate it rather than silently carrying over a now-mismatched value.
-            if (!NigerianGeography.TryNormalizeLga(nextState, Lga, out nextLga))
-            {
-                return Result.Failure(Error.Validation(
-                    "pupil.lga_invalid_after_state_change",
-                    $"{Lga} is not a Local Government Area of {nextState}. Supply a new lga in the same request."));
-            }
+
+            nextLga = NigerianGeography.ResolveLga(nextState, lga)!;
         }
 
         string? nextHomeAddress = HomeAddress;
@@ -637,6 +623,25 @@ public sealed partial class Pupil : Entity<Guid>, IAuditableEntity
 
         return age;
     }
+
+    // Required and within the column, nothing more: off-list text is accepted for now (NigerianGeography.ResolveState).
+    private static Result CheckState(string? stateOfOrigin) =>
+        NigerianGeography.ResolveState(stateOfOrigin) switch
+        {
+            null => Result.Failure(Error.Validation("pupil.state_of_origin_required", "Enter the state of origin.")),
+            { Length: > NationalityMaxLength } => Result.Failure(Error.Validation(
+                "pupil.state_of_origin_too_long", $"State of origin must be at most {NationalityMaxLength} characters.")),
+            _ => Result.Success(),
+        };
+
+    private static Result CheckLga(string state, string? lga) =>
+        NigerianGeography.ResolveLga(state, lga) switch
+        {
+            null => Result.Failure(Error.Validation("pupil.lga_required", "Enter the LGA.")),
+            { Length: > LgaMaxLength } => Result.Failure(Error.Validation(
+                "pupil.lga_too_long", $"LGA must be at most {LgaMaxLength} characters.")),
+            _ => Result.Success(),
+        };
 
     private static bool TryValidateDateOfBirth(DateOnly dateOfBirth, DateOnly asOfDate, out Error error)
     {

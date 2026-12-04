@@ -27516,7 +27516,7 @@
               "string"
             ],
             "description": "The generated plaintext password. Present on the live response; REDACTED (`null`)\non a stored idempotency replay — see RedactFromIdempotencyReplayAttribute and the\napproved delta's orchestrator amendment A2 (spec 6.1.9/6.1.14: shown once, never again — a replay\nthat returned it verbatim would be a second display).",
-            "example": "482915730264"
+            "example": "482915"
           }
         },
         "additionalProperties": false,
@@ -27529,7 +27529,7 @@
           "status": "Active",
           "mustChangePassword": true,
           "createdAtUtc": "2026-08-03T09:30:00+00:00",
-          "temporaryPassword": "482915730264"
+          "temporaryPassword": "482915"
         }
       },
       "CreateAdmissionInput": {
@@ -27766,12 +27766,12 @@
           },
           "stateOfOrigin": {
             "type": "string",
-            "description": "One of the 36 states or the Federal Capital Territory — free text is rejected.",
+            "description": "Required. Spelled canonically when it names one of the 36 states or the FCT; otherwise kept as typed.",
             "example": "Anambra"
           },
           "lga": {
             "type": "string",
-            "description": "Must belong to StateOfOrigin — free text is rejected.",
+            "description": "Required. Spelled canonically when it names an LGA of StateOfOrigin; otherwise kept as typed.",
             "example": "Awka South"
           },
           "homeAddress": {
@@ -32634,7 +32634,7 @@
               "null",
               "string"
             ],
-            "description": "Canonical `+234` form. Null only for an alternative emergency contact recorded without one.",
+            "description": "Canonical `+234` form, or `+` and the digits for a number abroad. Null only for an alternative emergency contact recorded without one.",
             "example": "+2348031234567"
           },
           "whatsappNumber": {
@@ -32747,7 +32747,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "One contact as submitted. Phones may be typed in either Nigerian form.",
+        "description": "One contact as submitted. Phones may be typed in either Nigerian form, or as a number abroad with its country code.",
         "example": {
           "role": "Father",
           "fullName": "Emeka Okafor",
@@ -33213,12 +33213,12 @@
           },
           "stateOfOrigin": {
             "type": "string",
-            "description": "One of the 36 states or the FCT.",
+            "description": "Usually one of the 36 states or the FCT, but free text is accepted.",
             "example": "Anambra"
           },
           "lga": {
             "type": "string",
-            "description": "One of string PupilDto.StateOfOrigin's Local Government Areas.",
+            "description": "Usually one of string PupilDto.StateOfOrigin's Local Government Areas, but free text is accepted.",
             "example": "Awka South"
           },
           "homeAddress": {
@@ -36082,14 +36082,14 @@
               "string"
             ],
             "description": "The generated plaintext password. Present on the live response; REDACTED (`null`)\non a stored idempotency replay — see RedactFromIdempotencyReplayAttribute.",
-            "example": "482915730264"
+            "example": "482915"
           }
         },
         "additionalProperties": false,
         "description": "The new one-time temporary password (spec 6.1.11: \"displays it once\").",
         "example": {
           "id": "0192f0c4-7c3e-7a1b-9f2d-3b8e5a6c1d40",
-          "temporaryPassword": "482915730264"
+          "temporaryPassword": "482915"
         }
       },
       "ResetGradingCommand": {
@@ -42099,14 +42099,14 @@
               "null",
               "string"
             ],
-            "description": "Must resolve to one of the 36 states or the Federal Capital Territory."
+            "description": "Spelled canonically when it names one of the 36 states or the FCT; otherwise kept as typed."
           },
           "lga": {
             "type": [
               "null",
               "string"
             ],
-            "description": "Must resolve to one of StateOfOrigin's LGAs (the record's current state when StateOfOrigin is not also supplied)."
+            "description": "Spelled canonically when it names an LGA of the pupil's state; otherwise kept as typed."
           },
           "homeAddress": {
             "type": [
