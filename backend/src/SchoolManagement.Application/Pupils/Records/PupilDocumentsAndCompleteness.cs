@@ -116,8 +116,8 @@ internal sealed class GetAdmissionCompletenessHandler(PupilRecordAccess access, 
 /// <summary>
 /// Spec 6.5.12's two lists. Blocking: one responsible adult, the primary emergency contact, a primary contact, the
 /// barred-persons answer, the three health answers, the declaration, and a required assessment's outcome. Chased: the
-/// photograph, previous school, the pickup list, preferred hospital, blood group, genotype, other information, and each
-/// checklist document.
+/// photograph, previous school, the pickup list, preferred hospital, other information, and each checklist document. Blood
+/// group and genotype are not chased: many parents do not know them (project lead, 2026-12-04).
 /// </summary>
 internal sealed class AdmissionCompleteness(IPupilRecordRepository records, IAdmissionRecordRepository admissions)
 {
@@ -211,8 +211,6 @@ internal sealed class AdmissionCompleteness(IPupilRecordRepository records, IAdm
         Chase(inputs.PreviousSchool is null, 2, "pupil.previous_school", "Previous school.");
         Chase(inputs.PickupCount == 0, 4, "collection.pickup", "Authorised pickup persons.");
         Chase(inputs.Health?.PreferredHospital is null, 5, "health.hospital", "Preferred hospital.");
-        Chase(inputs.Health?.BloodGroup is null, 5, "health.blood_group", "Blood group.");
-        Chase(inputs.Health?.Genotype is null, 5, "health.genotype", "Genotype.");
         Chase(inputs.OtherInformation is null, 6, "pupil.other_information", "Other important information.");
         foreach (var type in Enum.GetValues<PupilDocumentType>().Where(type => type != PupilDocumentType.Other))
         {

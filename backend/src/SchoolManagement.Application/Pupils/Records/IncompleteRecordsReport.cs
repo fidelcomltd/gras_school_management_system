@@ -156,8 +156,6 @@ internal sealed class GetIncompleteRecordsHandler(
         "pupil.previous_school" => "No previous school",
         "collection.pickup" => "No authorised pickup persons",
         "health.hospital" => "No preferred hospital",
-        "health.blood_group" => "No blood group",
-        "health.genotype" => "No genotype",
         "pupil.other_information" => "No other information",
         _ when item.Code.StartsWith("documents.", StringComparison.Ordinal) => $"{item.Message.TrimEnd('.')} not received",
         _ => item.Message.TrimEnd('.'),

@@ -63,13 +63,14 @@ function HealthForm({ pupilId, data, canEdit }: { pupilId: string; data: PupilHe
         <TextField label="Hospital phone" inputMode="tel" value={form.hospitalPhone} onChange={(value) => set('hospitalPhone', value)} />
       </div>
       <div className="flex flex-wrap gap-3">
-        <LabelledSelect label="Blood group" placeholder="Blood group" value={form.bloodGroup} options={BLOOD_GROUPS} onChange={(value) => set('bloodGroup', value as BloodGroup)} className="w-40" />
+        <LabelledSelect label="Blood group" placeholder="Blood group" value={form.bloodGroup} options={BLOOD_GROUPS} clearLabel="Not known" onChange={(value) => set('bloodGroup', value as BloodGroup | '')} className="w-40" />
         <LabelledSelect
           label="Genotype"
           placeholder="Genotype"
           value={form.genotype}
           options={GENOTYPES.map((value) => ({ value, label: value }))}
-          onChange={(value) => set('genotype', value as Genotype)}
+          clearLabel="Not known"
+          onChange={(value) => set('genotype', value as Genotype | '')}
           className="w-40"
         />
       </div>

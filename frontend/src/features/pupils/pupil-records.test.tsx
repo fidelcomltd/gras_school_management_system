@@ -173,6 +173,34 @@ describe('PupilDetailScreen admission sections', () => {
     expect(await screen.findByText('Enter a Nigerian phone number, for example 08031234567.')).toBeInTheDocument();
   });
 
+  it('clears a blood group back to blank with Not known, since both are optional', async () => {
+    mockMe('pupil.view', 'pupil.safeguarding.view', 'pupil.safeguarding.update');
+    mockPendingPupil();
+    let saved: { bloodGroup: string | null; genotype: string | null } | undefined;
+    server.use(
+      http.get(apiUrl('/api/v1/pupils/:pupilId/health'), () =>
+        HttpResponse.json({
+          pupilId: 'pupil-1', hasAllergy: false, allergyDetails: null, hasMedicalCondition: false, medicalConditionDetails: null,
+          takesRegularMedication: false, medicationDetails: null, specialInstructions: null, preferredHospital: null, hospitalPhone: null,
+          bloodGroup: 'OPositive', genotype: 'AS',
+        }),
+      ),
+      http.put(apiUrl('/api/v1/pupils/:pupilId/health'), async ({ request }) => {
+        saved = (await request.json()) as typeof saved;
+        return HttpResponse.json({});
+      }),
+    );
+
+    const { user } = renderScreen();
+    await user.click(await screen.findByRole('tab', { name: 'Health' }));
+    await user.click(await screen.findByRole('combobox', { name: 'Blood group' }));
+    await user.click(await screen.findByRole('option', { name: 'Not known' }));
+    await user.click(screen.getByRole('button', { name: 'Save health' }));
+
+    await waitFor(() => expect(saved).toBeDefined());
+    expect(saved).toMatchObject({ bloodGroup: null, genotype: 'AS' });
+  });
+
   it('hides the Health tab from staff without the safeguarding privilege', async () => {
     mockMe('pupil.view', 'contact.view');
     mockPendingPupil();

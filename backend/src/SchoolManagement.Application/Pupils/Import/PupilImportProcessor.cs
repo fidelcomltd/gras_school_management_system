@@ -304,21 +304,12 @@ internal sealed class PupilImportProcessor(
         var condition = Question(row, draft, PupilImportColumns.HasMedicalCondition, PupilImportColumns.MedicalConditionDetails);
         var medication = Question(row, draft, PupilImportColumns.TakesMedication, PupilImportColumns.MedicationDetails);
 
-        if (!PupilImportCells.TryBloodGroup(row.Cell(PupilImportColumns.BloodGroup), out var bloodGroup, out var bloodError))
-        {
-            draft.Error(PupilImportColumns.BloodGroup, bloodError!);
-        }
-
-        if (!PupilImportCells.TryGenotype(row.Cell(PupilImportColumns.Genotype), out var genotype, out var genotypeError))
-        {
-            draft.Error(PupilImportColumns.Genotype, genotypeError!);
-        }
-
         var health = PupilHealth.Create(pupilId);
         var applied = health.Apply(
             allergy, row.Text(PupilImportColumns.AllergyDetails), condition, row.Text(PupilImportColumns.MedicalConditionDetails),
             medication, row.Text(PupilImportColumns.MedicationDetails), specialInstructions: null,
-            row.Text(PupilImportColumns.PreferredHospital), PupilImportCells.Phone(row.Cell(PupilImportColumns.HospitalPhone)), bloodGroup, genotype);
+            row.Text(PupilImportColumns.PreferredHospital), PupilImportCells.Phone(row.Cell(PupilImportColumns.HospitalPhone)),
+            PupilImportCells.BloodGroupOrBlank(row.Cell(PupilImportColumns.BloodGroup)), PupilImportCells.GenotypeOrBlank(row.Cell(PupilImportColumns.Genotype)));
         if (applied.IsFailure)
         {
             draft.Error(HealthColumnFor(applied.Error.Code), applied.Error.Description);

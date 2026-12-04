@@ -162,19 +162,44 @@ public sealed class PupilImportCellsTests
     [Theory]
     [InlineData("AB +", BloodGroup.AbPositive)]
     [InlineData("o-", BloodGroup.ONegative)]
-    public void TryBloodGroup_IgnoresCaseAndSpaces(string text, BloodGroup expected)
-    {
-        PupilImportCells.TryBloodGroup(Text(text), out var group, out _).ShouldBeTrue();
-        group.ShouldBe(expected);
-    }
+    [InlineData("O positive", BloodGroup.OPositive)]
+    [InlineData("O+ve", BloodGroup.OPositive)]
+    [InlineData("0+", BloodGroup.OPositive)] // a zero typed for the letter O
+    [InlineData("B neg", BloodGroup.BNegative)]
+    [InlineData("Group A+", BloodGroup.APositive)]
+    [InlineData("Blood group: O+", BloodGroup.OPositive)]
+    [InlineData("O Rh+", BloodGroup.OPositive)]
+    [InlineData("AB Rhesus negative", BloodGroup.AbNegative)]
+    [InlineData("O−", BloodGroup.ONegative)] // a Unicode minus sign
+    [InlineData("A–", BloodGroup.ANegative)] // an en dash
+    public void BloodGroupOrBlank_ReadsTheWaysParentsWriteIt(string text, BloodGroup expected) =>
+        PupilImportCells.BloodGroupOrBlank(Text(text)).ShouldBe(expected);
 
-    [Fact]
-    public void TryGenotype_RefusesAnUnknownValue()
-    {
-        PupilImportCells.TryGenotype(Text("AX"), out var genotype, out var error).ShouldBeFalse();
-        genotype.ShouldBeNull();
-        error.ShouldNotBeNull();
-    }
+    [Theory]
+    [InlineData("")]
+    [InlineData("Don't know")]
+    [InlineData("Not tested")]
+    [InlineData("B")]
+    public void BloodGroupOrBlank_LeavesAnythingElseBlank(string text) =>
+        PupilImportCells.BloodGroupOrBlank(Text(text)).ShouldBeNull();
+
+    [Theory]
+    [InlineData("AA", Genotype.AA)]
+    [InlineData("a s", Genotype.AS)]
+    [InlineData("S-A", Genotype.AS)]
+    [InlineData("C.S", Genotype.SC)]
+    [InlineData("HbAS", Genotype.AS)]
+    [InlineData("Hb SS", Genotype.SS)]
+    [InlineData("A/C", Genotype.AC)]
+    public void GenotypeOrBlank_ReadsEitherLetterOrder(string text, Genotype expected) =>
+        PupilImportCells.GenotypeOrBlank(Text(text)).ShouldBe(expected);
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("AX")]
+    [InlineData("Unknown")]
+    public void GenotypeOrBlank_LeavesAnythingElseBlank(string text) =>
+        PupilImportCells.GenotypeOrBlank(Text(text)).ShouldBeNull();
 
     [Theory]
     [InlineData("0803 123 4567", "08031234567")]
