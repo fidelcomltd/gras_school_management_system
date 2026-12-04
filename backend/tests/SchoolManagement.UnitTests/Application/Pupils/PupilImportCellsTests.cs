@@ -167,6 +167,11 @@ public sealed class PupilImportCellsTests
     [InlineData("0+", BloodGroup.OPositive)] // a zero typed for the letter O
     [InlineData("B neg", BloodGroup.BNegative)]
     [InlineData("Group A+", BloodGroup.APositive)]
+    [InlineData("Blood group: O+", BloodGroup.OPositive)]
+    [InlineData("O Rh+", BloodGroup.OPositive)]
+    [InlineData("AB Rhesus negative", BloodGroup.AbNegative)]
+    [InlineData("O−", BloodGroup.ONegative)] // a Unicode minus sign
+    [InlineData("A–", BloodGroup.ANegative)] // an en dash
     public void BloodGroupOrBlank_ReadsTheWaysParentsWriteIt(string text, BloodGroup expected) =>
         PupilImportCells.BloodGroupOrBlank(Text(text)).ShouldBe(expected);
 
@@ -183,6 +188,9 @@ public sealed class PupilImportCellsTests
     [InlineData("a s", Genotype.AS)]
     [InlineData("S-A", Genotype.AS)]
     [InlineData("C.S", Genotype.SC)]
+    [InlineData("HbAS", Genotype.AS)]
+    [InlineData("Hb SS", Genotype.SS)]
+    [InlineData("A/C", Genotype.AC)]
     public void GenotypeOrBlank_ReadsEitherLetterOrder(string text, Genotype expected) =>
         PupilImportCells.GenotypeOrBlank(Text(text)).ShouldBe(expected);
 

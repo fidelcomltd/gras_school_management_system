@@ -746,6 +746,7 @@ Earlier decisions (bootstrap through 2026-09-04): `decisions/2026-Q3.md`.
 
 ### Live — product and spec gaps
 
+- 2026-12-04 **Spec 6.5.12 still chases blood group and genotype, and 6.5.7 says blood group accepts no free text; neither holds since `feat/optional-blood-genotype`** (lead's request): not chased, and the import reads common spellings and blanks the rest. *Trigger: next spec revision. Owner: human.*
 - 2026-09-27 **STRUCK 2026-09-28 by TASK-0046 B (ruled (a)).** **Non-scopable operations accept a school-wide grant from any session** (settings, accounts, roles, rule 3, form-teacher and subject checks); spec 4.2.2 implies the active session. Left open by TASK-0060 because enforcing it before copy-to-session exists strands every unreassigned admin at rollover. *Trigger: TASK-0046. Owner: orchestrator (lead to rule).*
 - 2026-09-21 **The head teacher's remark gates publication only, departing from the §6.7.12 amendment's submission gate list** (human ruling,
   TASK-0088). *Trigger: next spec revision; the publication card enforces it per §6.7.9. Owner: human.* → `decisions/2026-Q3.md`

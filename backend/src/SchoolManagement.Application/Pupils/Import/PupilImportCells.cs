@@ -188,8 +188,8 @@ internal static partial class PupilImportCells
     }
 
     /// <summary>
-    /// A+ to O- as a parent writes it on a form: case, spaces and dots ignored, and "O positive", "O+ve", "O pos" and a zero
-    /// typed for the letter O all read. Optional (project lead, 2026-12-04): anything else, "don't know" included, is left
+    /// A+ to O- as a parent or a lab report writes it: case, spaces and punctuation ignored, and "O positive", "O+ve", "O pos",
+    /// "O Rh+", "Blood group: O+" and a zero typed for the letter O all read. Optional (project lead, 2026-12-04): anything else, "don't know" included, is left
     /// blank rather than holding the row back.
     /// </summary>
     public static BloodGroup? BloodGroupOrBlank(ImportCell cell)
@@ -197,6 +197,9 @@ internal static partial class PupilImportCells
         var text = Squash(cell)
             .Replace("bloodgroup", string.Empty, StringComparison.Ordinal)
             .Replace("group", string.Empty, StringComparison.Ordinal)
+            .Replace("rhesus", string.Empty, StringComparison.Ordinal)
+            .Replace("rhd", string.Empty, StringComparison.Ordinal)
+            .Replace("rh", string.Empty, StringComparison.Ordinal)
             .Replace("positive", "+", StringComparison.Ordinal)
             .Replace("negative", "-", StringComparison.Ordinal)
             .Replace("pos", "+", StringComparison.Ordinal)
@@ -223,18 +226,20 @@ internal static partial class PupilImportCells
     }
 
     /// <summary>
-    /// AA, AS, SS, AC or SC, in either letter order and with spaces, dots or a dash between. Optional, like
+    /// AA, AS, SS, AC or SC, in either letter order, with or without a lab report's "Hb", and with spaces, dots, a slash or a
+    /// dash between. Optional, like
     /// <see cref="BloodGroupOrBlank"/>: anything else is left blank.
     /// </summary>
-    public static Genotype? GenotypeOrBlank(ImportCell cell) => Squash(cell).Replace("-", string.Empty, StringComparison.Ordinal) switch
-    {
-        "aa" => Genotype.AA,
-        "as" or "sa" => Genotype.AS,
-        "ss" => Genotype.SS,
-        "ac" or "ca" => Genotype.AC,
-        "sc" or "cs" => Genotype.SC,
-        _ => null,
-    };
+    public static Genotype? GenotypeOrBlank(ImportCell cell) =>
+        Squash(cell).Replace("-", string.Empty, StringComparison.Ordinal).Replace("hb", string.Empty, StringComparison.Ordinal) switch
+        {
+            "aa" => Genotype.AA,
+            "as" or "sa" => Genotype.AS,
+            "ss" => Genotype.SS,
+            "ac" or "ca" => Genotype.AC,
+            "sc" or "cs" => Genotype.SC,
+            _ => null,
+        };
 
     /// <summary>
     /// Phone text tidied for <c>ContactPhoneNumber</c>, which then judges it: spaces, dashes, dots and brackets dropped,
@@ -263,8 +268,10 @@ internal static partial class PupilImportCells
 
     private static string Lower(ImportCell cell) => cell.Text.ToLower(CultureInfo.InvariantCulture);
 
-    private static string Squash(ImportCell cell) =>
-        string.Concat(Lower(cell).Where(character => !char.IsWhiteSpace(character) && character != '.'));
+    // Lower case, every kind of dash read as a minus, and spaces and the punctuation forms add around a value dropped.
+    private static string Squash(ImportCell cell) => string.Concat(Lower(cell)
+        .Select(character => character is '−' or '–' or '—' ? '-' : character)
+        .Where(character => !char.IsWhiteSpace(character) && character is not ('.' or ':' or '/' or '(' or ')')));
 
     // An out-of-range enum value is this file's "unreadable" sentinel: it never escapes, Check turns it into the message.
     private static bool Check<T>(ref T? value, out string? error, string message)
