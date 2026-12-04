@@ -33,7 +33,8 @@ public sealed class PupilImportEndpointsTests(ApiTestFixture fixture) : Integrat
         "Registration Number", "Surname", "First Name", "Sex", "Date of Birth", "State of Origin", "LGA", "Home Address",
         "Admission Date",
         "Class Level", "Arm Label", "Mother Name", "Mother Phone", "Emergency Primary Name", "Emergency Primary Relationship",
-        "Emergency Primary Phone", "Has Allergy", "Has Medical Condition", "Medical Condition Details", "Takes Medication",
+        "Emergency Primary Phone", "Has Allergy", "Has Medical Condition", "Medical Condition Details", "Takes Medication", "Blood Group",
+        "Genotype",
     ];
 
     [Fact]
@@ -165,7 +166,8 @@ public sealed class PupilImportEndpointsTests(ApiTestFixture fixture) : Integrat
     }
 
     // A Google Forms export (project lead, 2026-12-03): month-first dates the school cannot change, an LGA spelt the
-    // parent's way, and a parent living abroad. All three are taken as written.
+    // parent's way, and a parent living abroad. All three are taken as written. Blood group and genotype are optional
+    // (2026-12-04): common spellings read, and anything else is left blank.
     [Fact]
     public async Task Commit_AGoogleFormsSheet_ReadsMonthFirstDates_FreeTextLgas_AndForeignPhones()
     {
@@ -175,7 +177,10 @@ public sealed class PupilImportEndpointsTests(ApiTestFixture fixture) : Integrat
         var okafor = Row("Okafor", "Chidera", levelName, "A", dateOfBirth: "05-23-2019");
         okafor["LGA"] = "Awka-South L.G.A";
         okafor["Mother Phone"] = "+44 7911 123456";
+        okafor["Blood Group"] = "O positive";
+        okafor["Genotype"] = "Don't know";
         var eze = Row("Eze", "Ifeanyi", levelName, "A", dateOfBirth: "06-24-2019");
+        eze["Blood Group"] = "Not sure"; // optional: left blank, never holds the row back
         var bello = Row("Bello", "Amina", levelName, "A", dateOfBirth: "03-04-2020");
         var file = Workbook(okafor, eze, bello);
 
@@ -196,6 +201,10 @@ public sealed class PupilImportEndpointsTests(ApiTestFixture fixture) : Integrat
         var mother = await context.Set<PupilContact>().AsNoTracking()
             .SingleAsync(contact => contact.PupilId == okaforPupil.Id && contact.Role == ContactRole.Mother, TestContext.Current.CancellationToken);
         mother.Phone.ShouldBe("+447911123456");
+        var health = await context.Set<PupilHealth>().AsNoTracking()
+            .SingleAsync(row => row.PupilId == okaforPupil.Id, TestContext.Current.CancellationToken);
+        health.BloodGroup.ShouldBe(BloodGroup.OPositive);
+        health.Genotype.ShouldBeNull();
     }
 
     // Spec 6.5.10: a number already held (after a manual correction) burns ONE serial, never the whole batch's.

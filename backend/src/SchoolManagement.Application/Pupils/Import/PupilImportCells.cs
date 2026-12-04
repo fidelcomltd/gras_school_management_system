@@ -187,12 +187,29 @@ internal static partial class PupilImportCells
         return Check(ref role, out error, "Enter Father, Mother or Guardian: the person the school telephones first.");
     }
 
-    /// <summary>A+ to O-, spaces ignored.</summary>
-    public static bool TryBloodGroup(ImportCell cell, out BloodGroup? group, out string? error)
+    /// <summary>
+    /// A+ to O- as a parent writes it on a form: case, spaces and dots ignored, and "O positive", "O+ve", "O pos" and a zero
+    /// typed for the letter O all read. Optional (project lead, 2026-12-04): anything else, "don't know" included, is left
+    /// blank rather than holding the row back.
+    /// </summary>
+    public static BloodGroup? BloodGroupOrBlank(ImportCell cell)
     {
-        group = Lower(cell).Replace(" ", string.Empty, StringComparison.Ordinal) switch
+        var text = Squash(cell)
+            .Replace("bloodgroup", string.Empty, StringComparison.Ordinal)
+            .Replace("group", string.Empty, StringComparison.Ordinal)
+            .Replace("positive", "+", StringComparison.Ordinal)
+            .Replace("negative", "-", StringComparison.Ordinal)
+            .Replace("pos", "+", StringComparison.Ordinal)
+            .Replace("neg", "-", StringComparison.Ordinal)
+            .Replace("+ve", "+", StringComparison.Ordinal)
+            .Replace("-ve", "-", StringComparison.Ordinal);
+        if (text.StartsWith('0'))
         {
-            "" => null,
+            text = "o" + text[1..];
+        }
+
+        return text switch
+        {
             "a+" => BloodGroup.APositive,
             "a-" => BloodGroup.ANegative,
             "b+" => BloodGroup.BPositive,
@@ -201,26 +218,23 @@ internal static partial class PupilImportCells
             "ab-" => BloodGroup.AbNegative,
             "o+" => BloodGroup.OPositive,
             "o-" => BloodGroup.ONegative,
-            _ => (BloodGroup?)(BloodGroup)(-1),
+            _ => null,
         };
-        return Check(ref group, out error, "Enter one of A+, A-, B+, B-, AB+, AB-, O+, O-.");
     }
 
-    /// <summary>AA, AS, SS, AC or SC.</summary>
-    public static bool TryGenotype(ImportCell cell, out Genotype? genotype, out string? error)
+    /// <summary>
+    /// AA, AS, SS, AC or SC, in either letter order and with spaces, dots or a dash between. Optional, like
+    /// <see cref="BloodGroupOrBlank"/>: anything else is left blank.
+    /// </summary>
+    public static Genotype? GenotypeOrBlank(ImportCell cell) => Squash(cell).Replace("-", string.Empty, StringComparison.Ordinal) switch
     {
-        genotype = Lower(cell) switch
-        {
-            "" => null,
-            "aa" => Genotype.AA,
-            "as" => Genotype.AS,
-            "ss" => Genotype.SS,
-            "ac" => Genotype.AC,
-            "sc" => Genotype.SC,
-            _ => (Genotype?)(Genotype)(-1),
-        };
-        return Check(ref genotype, out error, "Enter one of AA, AS, SS, AC, SC.");
-    }
+        "aa" => Genotype.AA,
+        "as" or "sa" => Genotype.AS,
+        "ss" => Genotype.SS,
+        "ac" or "ca" => Genotype.AC,
+        "sc" or "cs" => Genotype.SC,
+        _ => null,
+    };
 
     /// <summary>
     /// Phone text tidied for <c>ContactPhoneNumber</c>, which then judges it: spaces, dashes, dots and brackets dropped,
@@ -248,6 +262,9 @@ internal static partial class PupilImportCells
     public static readonly IReadOnlyList<string> BloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
     private static string Lower(ImportCell cell) => cell.Text.ToLower(CultureInfo.InvariantCulture);
+
+    private static string Squash(ImportCell cell) =>
+        string.Concat(Lower(cell).Where(character => !char.IsWhiteSpace(character) && character != '.'));
 
     // An out-of-range enum value is this file's "unreadable" sentinel: it never escapes, Check turns it into the message.
     private static bool Check<T>(ref T? value, out string? error, string message)
